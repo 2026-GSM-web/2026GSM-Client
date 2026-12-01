@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Pledge, PLEDGE_STATUS_LABELS, getPledgeProgress, getPledges } from '@/lib/api';
+import { Pledge, PLEDGE_STATUS_LABELS, getPledges } from '@/lib/api';
 
 // 학생회 조직 - 실제 명단
 const PRESIDENT = { role: '학생회장', name: '한의준' };
@@ -28,7 +28,6 @@ export default function MainPage() {
   // 갱신함 - useState 초기화 함수 안에서 typeof window로 분기하면 SSR과 클라이언트
   // 첫 렌더 결과가 달라져 하이드레이션 mismatch가 발생함
   const [pledges, setPledges] = useState<Pledge[]>([]);
-  const [progressPercent, setProgressPercent] = useState<number>(0);
   const [updatedAt, setUpdatedAt] = useState('');
   // 학생회 출범일(2026.07.16) 기준 D-day
   const [ddayText, setDdayText] = useState('');
@@ -54,18 +53,12 @@ export default function MainPage() {
   }, []);
 
   useEffect(() => {
-    // 공약 목록/이행률(%)은 모든 방문자에게 동일하게 보여야 해서 localStorage가
-    // 아닌 백엔드(/api/pledges, /api/pledge-progress)에서 조회함
+    // 공약 목록은 모든 방문자에게 동일하게 보여야 해서 localStorage가
+    // 아닌 백엔드(/api/pledges)에서 조회함
     getPledges()
       .then(setPledges)
       .catch(() => {
         // 조회 실패 시 빈 목록을 그대로 표시
-      });
-
-    getPledgeProgress()
-      .then((data) => setProgressPercent(data.percentage))
-      .catch(() => {
-        // 조회 실패 시 초기값(0)을 그대로 표시
       });
   }, []);
 
@@ -98,6 +91,7 @@ export default function MainPage() {
   }, []);
 
   const completedCount = pledges.filter((p) => p.status === 'COMPLETED').length;
+  const progressPercent = pledges.length ? Math.round((completedCount / pledges.length) * 100) : 0;
 
   return (
     <main>
@@ -217,7 +211,7 @@ export default function MainPage() {
               {progressPercent}
             </span>
             <span className="text-2xl font-black text-black dark:text-white">%</span>
-            <span className="text-sm opacity-50">전체 평균 이행률</span>
+            <span className="text-sm opacity-50">전체 이행률</span>
           </div>
           <div className="mt-4 h-1.5 w-full bg-black/10 dark:bg-white/10 rounded-full overflow-hidden">
             <div

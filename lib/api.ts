@@ -43,11 +43,6 @@ export interface UserInfo {
   role: 'USER' | 'ADMIN';
 }
 
-export interface PledgeProgress {
-  percentage: number;
-  updatedAt: string | null;
-}
-
 export type PledgeStatus = 'IN_PROGRESS' | 'PILOT' | 'COMPLETED';
 
 export const PLEDGE_STATUS_LABELS: Record<PledgeStatus, string> = {
@@ -181,17 +176,6 @@ export function updateSuggestionStatus(
 
 export function deleteSuggestion(id: number) {
   return apiFetch<void>(`/api/suggestions/${id}`, { method: 'DELETE' });
-}
-
-export function getPledgeProgress() {
-  return apiFetch<PledgeProgress>('/api/pledge-progress');
-}
-
-export function updatePledgeProgress(percentage: number) {
-  return apiFetch<PledgeProgress>('/api/pledge-progress', {
-    method: 'PUT',
-    body: JSON.stringify({ percentage }),
-  });
 }
 
 export function getPledges() {
