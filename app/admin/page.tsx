@@ -16,11 +16,9 @@ import {
   deletePledge,
   deleteSuggestion,
   getAllSuggestions,
-  getPledgeProgress,
   getPledges,
   promoteToAdmin,
   updatePledge,
-  updatePledgeProgress,
   updateSuggestionStatus,
 } from '@/lib/api';
 
@@ -113,23 +111,6 @@ export default function AdminPage() {
       .finally(() => setPledgesLoading(false));
   }, []);
 
-  // 공약 이행률(%) - 실제 백엔드 연동 (/api/pledge-progress)
-  const [progressPercent, setProgressPercent] = useState(0);
-  const [percentInput, setPercentInput] = useState('0');
-  const [percentSaving, setPercentSaving] = useState(false);
-  const [percentError, setPercentError] = useState('');
-
-  useEffect(() => {
-    getPledgeProgress()
-      .then((data) => {
-        setProgressPercent(data.percentage);
-        setPercentInput(String(data.percentage));
-      })
-      .catch(() => {
-        // 조회 실패 시 기본값(0)을 그대로 두고 저장 시 다시 시도하도록 함
-      });
-  }, []);
-
   // 정책 제안(건의사항) - 실제 백엔드 연동
   const [issues, setIssues] = useState<Suggestion[]>([]);
   const [issuesLoading, setIssuesLoading] = useState(false);
@@ -159,21 +140,6 @@ export default function AdminPage() {
     const timer = setTimeout(loadIssues, 0);
     return () => clearTimeout(timer);
   }, [user, activeTab]);
-
-  const handleSavePercent = async () => {
-    const value = Math.min(100, Math.max(0, Math.round(Number(percentInput) || 0)));
-    setPercentSaving(true);
-    setPercentError('');
-    try {
-      const updated = await updatePledgeProgress(value);
-      setProgressPercent(updated.percentage);
-      setPercentInput(String(updated.percentage));
-    } catch (err) {
-      setPercentError(err instanceof ApiError ? err.message : '이행률 저장 중 오류가 발생했습니다.');
-    } finally {
-      setPercentSaving(false);
-    }
-  };
 
   const handleDeletePledge = async (pledgeId: number) => {
     if (!confirm('이 공약을 삭제하시겠습니까?')) return;
@@ -425,32 +391,8 @@ export default function AdminPage() {
 
       {activeTab === 'pledges' && (
         <div className="space-y-6">
-          <div className="p-4 border border-black/10 dark:border-white/10 rounded-xl bg-white/70 dark:bg-white/5 space-y-2">
-            <span className="text-sm font-bold">정책 이행률 (%)</span>
-            <p className="text-xs opacity-50">대시보드에 표시될 전체 이행률을 직접 입력해 주세요.</p>
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                min={0}
-                max={100}
-                value={percentInput}
-                onChange={(e) => setPercentInput(e.target.value)}
-                className={`${INPUT_CLASS} max-w-25`}
-              />
-              <span className="text-sm opacity-50">%</span>
-              <button
-                onClick={handleSavePercent}
-                disabled={percentSaving}
-                className={`px-4 py-2 text-xs rounded-lg ${BTN_PRIMARY} disabled:opacity-50`}
-              >
-                {percentSaving ? '저장 중...' : '저장'}
-              </button>
-            </div>
-            {percentError && <p className="text-xs text-red-500 font-medium">{percentError}</p>}
-          </div>
-
           <div className="space-y-3">
-          <p className="text-xs opacity-50">상태와 진행 상황 문구는 대시보드의 이행 현황 목록에 그대로 표시돼요.</p>
+          <p className="text-xs opacity-50">상태와 진행 상황 문구는 대시보드의 이행 현황 목록에 그대로 표시되고, 이행률은 완료한 공약 비율로 자동 계산돼요.</p>
 
           {pledgesLoading ? (
             <div className="min-h-30 flex items-center justify-center text-sm opacity-50">불러오는 중...</div>
